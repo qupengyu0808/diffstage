@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Turn a Git diff into a narrated-by-caption video or a standalone replay without uploading your code.">
+  <title>DiffStage</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23c1fa74'/%3E%3Cpath d='M12 8 28 18 12 28Z' fill='%23151916'/%3E%3C/svg%3E">
+  <style>*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f6f7fb;--muted:#a4a6b1;--rule:#34353c;--panel:#1c1d22;--lime:#bafa7b;--mono:Consolas,"SFMono-Regular","Liberation Mono",monospace}
+body{margin:0;color:var(--ink);background:#111216;font:15px/1.5 "Segoe UI",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+.wrap{width:min(1420px,92%);margin:auto}
+header{border-bottom:1px solid #292b32;background:#15161a}
+.top,.logo,.project,.scope,.heading,.transport,button,h2,.timeRow,.floor,.sceneHead,.sceneInfo,.sequenceHead,.bottom,.bar,#ratios,i,.card{display:flex;align-items:center}
+.top{height:72px;gap:13px}
+.logo{margin-right:auto;gap:12px;font-size:23px;font-weight:710;letter-spacing:-1px}
+.divider{height:18px;border-left:1px solid #3c3d43;margin:0 6px 0 2px}
+button,input,textarea{font:inherit;color:inherit}
+button{justify-content:center;gap:8px;font-size:14px;font-weight:550;cursor:pointer;border:1px solid #41434d;background:#25262e;border-radius:9px;padding:0 15px;min-height:38px;transition:background .14s;white-space:nowrap}
+button:hover:enabled{background:#353741}
+.main,.main:hover:enabled{background:var(--lime);border-color:transparent;color:#14210b;font-weight:650}
+.main:hover:enabled{background:#cbfb9b}
+.plain{background:transparent;border-color:transparent;color:#c6c8d1;padding:0 7px}
+.plain:hover:enabled{color:white;background:#2a2c33}
+button:disabled{cursor:default;opacity:.33}
+button:active:enabled{transform:translateY(1px)}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+i{font-style:normal;flex:none;justify-content:center}
+i svg{width:18px;height:18px}
+h2,p{margin:0}
+h2{gap:9px;font-size:16px;font-weight:650;letter-spacing:-.3px}
+h2 i{color:#c5c8d0}
+.heading{margin:23px 0 20px;gap:20px}
+.project{max-width:62%;gap:8px;cursor:text}
+.project i{color:#999da9}
+#title{min-width:0;max-width:100%;padding:0;background:none;border:none;font-weight:660;font-size:24px;line-height:1.4;letter-spacing:-.7px}
+#title:focus{outline:none;box-shadow:0 1px var(--lime)}
+#fileMeta,.scope,.bottom{font-size:13px;color:var(--muted)}
+.scope{margin-left:auto;gap:7px}
+.scope svg{width:15px;height:15px}
+.desk{display:grid;grid-template-columns:minmax(0,1fr) clamp(298px,25vw,355px);gap:22px}
+#monitor,aside{border:1px solid #31323a;border-radius:16px;overflow:hidden;background:var(--panel)}
+#monitor{position:relative;display:flex;flex-direction:column}
+#surface{position:relative;flex:1;min-height:0;aspect-ratio:16/9;width:100%;background-color:#090a0e;background-image:radial-gradient(#ffffff10 .8px,transparent .8px);background-size:13px 13px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{position:absolute;display:block;max-width:100%;max-height:100%;cursor:pointer;object-fit:contain}
+#monitor:fullscreen{border:none;border-radius:0}
+#monitor:fullscreen #surface{aspect-ratio:auto}
+.transport{height:66px;padding:0 19px;gap:10px;border-top:1px solid #31323a}
+.transport button{min-height:34px;width:34px;padding:0}
+#play{width:38px;height:38px;background:#f4f6f9;color:#151518;border:none;border-radius:50%;flex:none}
+#play:hover{background:var(--lime)}
+output,.floor,#selected,#sceneCount,.counter,.duration{font-family:var(--mono);font-variant-numeric:tabular-nums}
+output{font-size:14px;color:#eff0f6}
+#end,.floor{color:var(--muted)}
+input[type=range]{margin:0;padding:0;appearance:none;cursor:pointer;width:100%;height:20px;background:linear-gradient(to right,var(--lime) var(--pos,0%),#41434c var(--pos,0%)) center/100% 4px no-repeat;accent-color:var(--lime)}
+input[type=range]::-webkit-slider-thumb{appearance:none;background:#fafbff;border-radius:50%;width:13px;height:13px;box-shadow:0 1px 4px #0003}
+input[type=range]::-moz-range-thumb{border:0;background:#fafbff;border-radius:50%;width:13px;height:13px}
+#seek{flex:1;min-width:48px;margin:0 6px}
+aside{display:flex;flex-direction:column}
+.section{padding:clamp(16px,1.55vw,26px)}
+.section+.section{border-top:1px solid var(--rule)}
+.current{display:flex;flex:1;flex-direction:column}
+#themes{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin:21px 0}
+#themes button{padding:0;min-height:0;aspect-ratio:1.2;width:100%;border-radius:8px;border:none;position:relative;background:linear-gradient(130deg,var(--a),var(--b))}
+#themes button[aria-pressed=true]{outline:2px solid var(--lime);outline-offset:3px}
+#themes button:hover{filter:brightness(1.1)}
+.tile{width:62%;height:59%;border-radius:4px;background:#151729;box-shadow:0 3px 8px #18172a44;padding:16% 9% 0;display:grid;gap:10%;align-content:start}
+.tile span{height:2px;background:#ecebfd;border-radius:4px;width:76%}
+.tile span:nth-child(2){background:#b197f9;width:100%}
+.tile span:nth-child(3){background:#80d0a5;width:58%}
+#ratios{gap:3px;background:#101115;border-radius:9px;padding:4px}
+#ratios button{flex:1;min-height:33px;padding:0;font:600 13px var(--mono);color:#acb0bf;border:none;background:transparent;border-radius:6px}
+#ratios button[aria-pressed=true],#ratios button:hover{background:#32333c;color:#fff}
+#ratios i{border:1.5px solid currentColor;border-radius:2px;width:16px;height:10px}
+#ratios [data-ratio=square] i{width:13px;height:13px}
+#ratios [data-ratio=tall] i{width:10px;height:16px}
+#selected{margin-left:auto;font-size:12px;color:var(--muted);font-weight:400}
+textarea,pre{border-radius:10px;padding:13px;background:#121317;border:1px solid #393942;width:100%;line-height:1.65;color:#e1e2ea}
+textarea{resize:none}
+#caption{flex:1;min-height:83px;font-size:14px;margin:15px 0 18px}
+.timeRow,.floor,.bottom,.bar{justify-content:space-between}
+.timeRow{font-size:14px;margin-bottom:8px;color:#dddfe8}
+#secondsValue{color:var(--lime);font-weight:600}
+.floor{font-size:12px}
+.sequence{margin-top:22px}
+.sequenceHead{gap:5px;margin-bottom:9px}
+.sequenceHead h2{margin-right:auto}
+#sceneCount{background:#292b32;color:#c1c3cb;border-radius:6px;padding:1px 7px;font-size:13px;font-weight:500}
+.sequenceHead button{min-height:30px;border-radius:6px}
+#track{display:flex;gap:14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#494b57 transparent;padding:3px 1px 8px}
+.card{position:relative;border:1px solid #353740;background:var(--panel);border-radius:12px;flex:1 0 min(270px,86%);min-width:0;overflow:hidden;padding:0}
+.card.active{background:#20271e;border-color:#a5e676;box-shadow:0 0 0 1px #a5e676}
+.card.off{background:transparent;border-style:dashed}
+.card.off .pick{opacity:.48}
+.pick{background:transparent;border:0;padding:16px 12px 16px 17px;flex:1;min-width:0;display:block;text-align:left}
+.pick:hover:enabled{background:#ffffff06}
+.pick:focus-visible{outline-offset:-3px}
+.sceneHead,.sceneInfo{gap:10px}
+.sceneHead strong{overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600}
+.counter{color:#8e93a0;font-size:13px}
+.active .counter{color:var(--lime)}
+.sceneInfo{margin-top:8px;font:13px var(--mono);padding-left:26px}
+.plus{color:#74e7b1}.minus{color:#ff959e}
+.duration{color:#b6b9c4;margin-left:3px}
+.eye{margin-right:9px;min-height:32px}
+.bottom{gap:12px;margin-bottom:20px}
+.bottom button{font-size:13px}
+dialog{padding:25px;width:min(570px,94%);color:var(--ink);border:1px solid #41434c;background:var(--panel);border-radius:17px;box-shadow:0 18px 55px #0008;max-height:92dvh}
+dialog::backdrop{background:#080911bc}
+dialog h2{font-size:20px}
+dialog p{font-size:14px;color:#b5b7c2;margin:12px 0}
+dialog p:last-child{margin-bottom:0}
+dialog pre{overflow:auto;font:14px var(--mono);color:#c4f6a2}
+#source{height:30vh;font-family:var(--mono);font-size:13px;line-height:1.6}
+#formats{display:grid;gap:8px}
+#formats button{justify-content:flex-start;gap:18px;padding:13px 14px;height:auto;white-space:normal;text-align:left}
+#formats b{color:var(--lime);font:600 15px var(--mono);width:46px;flex:none}
+#formats span{flex:1;display:block}
+#formats small{display:block;color:#b9becb;font-weight:400;margin-top:2px;font-size:12px}
+#progress{margin:10px 0}
+progress{width:100%;accent-color:var(--lime)}
+.error{color:#ff9c9c;font-size:14px;margin:9px 0;overflow-wrap:anywhere}
+.drop::after{content:attr(data-hint);inset:16px;display:grid;position:fixed;background:#11151aec;color:var(--lime);place-items:center;border:2px dashed #bafa7b;border-radius:15px;font-size:24px;pointer-events:none}
+@media(max-width:1150px){
+  .wrap{width:94%}
+  .desk{gap:15px}
+  .section{padding:17px}
+  #themes{margin:15px 0}
+  #caption{margin:12px 0}
+  .transport{height:56px}
+  .card{flex-basis:240px}
+}
+@media(max-width:940px){
+  .wrap{width:93%;max-width:760px}
+  .desk{grid-template-columns:1fr}
+  aside{display:grid;grid-template-columns:1fr 1fr}
+  .section+.section{border-top:0;border-left:1px solid var(--rule)}
+  #caption{min-height:64px;line-height:1.4;padding:9px}
+  #fileMeta{display:none}
+  .heading{margin:16px 0}
+  .sequence{margin-top:13px}
+  .card{flex-basis:215px}
+}
+@media(max-width:620px){
+  .top{gap:6px;height:62px}
+  .logo{font-size:18px;gap:6px}
+  .logo svg{width:25px}
+  .top button{padding:0 10px;font-size:13px;min-height:34px}
+  .top #language{padding:0 5px}
+  .top button i,.divider{display:none}
+  #title{font-size:19px}
+  .scope{font-size:11px;gap:4px}
+  .heading{gap:5px}
+  .project{max-width:71%}
+  #surface{min-height:215px}
+  .transport{height:52px;padding:0 9px;gap:4px}
+  .transport button{width:24px}
+  #play{height:31px;width:31px}
+  output{font-size:12px}
+  aside{display:block}
+  .section+.section{border-left:none;border-top:1px solid var(--rule)}
+  .section{padding:13px}
+  .section:first-child{display:flex;align-items:center;gap:13px}
+  .section:first-child h2{display:none}
+  #themes{width:41%;gap:9px;margin:0}
+  #themes button{aspect-ratio:1}
+  #themes .tile{height:55%;padding-top:12%}
+  #ratios{flex:1}
+  #ratios button{font-size:12px}
+  #ratios i{display:none}
+  #caption{font-size:14px;margin:9px 0}
+  .timeRow{margin-bottom:2px}
+  .floor{display:none}
+  .sequenceHead{margin-bottom:4px}
+  .bottom{font-size:12px;align-items:flex-start}
+  #reset{min-height:25px}
+  dialog{padding:16px}
+}
+@media(max-width:370px){
+  .top button{padding:0 6px;font-size:12px}
+  .logo{font-size:17px}
+  .scope{display:none}
+  .project{max-width:97%}
+  #themes{gap:6px}
+  #themes button{border-radius:5px}
+  #themes .tile{display:none}
+  .transport #previous{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 6v22m7-25v28" stroke="#bafa7b" stroke-width="4" stroke-linecap="round"/><path d="M17 4.5v25l15-12.6z" fill="#bafa7b"/></svg>
+      DiffStage
+    </div>
+    <button id="language" class="plain"><i data-icon="globe"></i><span data-text="language"></span></button>
+    <span class="divider"></span>
+    <button id="importBtn"><i data-icon="upload"></i><span data-text="import"></span></button>
+    <button id="exportBtn" class="main"><i data-icon="download"></i><span data-text="export"></span></button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <label class="project"><input id="title" maxlength="100" autocomplete="off" spellcheck="false"><i data-icon="pen"></i></label>
+    <div id="fileMeta"></div>
+    <div class="scope"><i data-icon="lock"></i><span data-text="local"></span></div>
+  </div>
+  <div class="desk">
+    <div id="monitor">
+      <div id="surface">
+        <canvas id="canvas" width="1600" height="900"></canvas>
+      </div>
+      <div class="transport">
+        <button id="previous" class="plain" data-label="previous"><i data-icon="prev"></i></button>
+        <button id="play" data-label="play"><i data-icon="play"></i></button>
+        <button id="next" class="plain" data-label="next"><i data-icon="next"></i></button>
+        <output id="time"></output>
+        <input type="range" id="seek" min="0" step="0.01" data-label="seek">
+        <output id="end"></output>
+        <button class="plain" id="fullscreen" data-label="full"><i data-icon="max"></i></button>
+      </div>
+    </div>
+    <aside>
+      <div class="section">
+        <h2><i data-icon="sliders"></i><span data-text="style"></span></h2>
+        <div id="themes" role="group"></div>
+        <div id="ratios" role="group">
+          <button data-ratio="wide"><i></i>16:9</button>
+          <button data-ratio="square"><i></i>1:1</button>
+          <button data-ratio="tall"><i></i>9:16</button>
+        </div>
+      </div>
+      <div class="section current">
+        <h2><i data-icon="type"></i><span data-text="caption"></span><span id="selected"></span></h2>
+        <textarea id="caption" maxlength="160" spellcheck="false"></textarea>
+        <label class="timeRow" for="seconds"><span data-text="duration"></span><output id="secondsValue"></output></label>
+        <input id="seconds" type="range" min="2" max="12" step="1">
+        <div class="floor"><span>2s</span><span>12s</span></div>
+      </div>
+    </aside>
+  </div>
+  <section class="sequence">
+    <div class="sequenceHead"><h2><i data-icon="layers"></i><span data-text="scenes"></span><span id="sceneCount"></span></h2>
+      <button class="plain" id="back" data-label="back"><i data-icon="left"></i></button>
+      <button class="plain" id="forward" data-label="forward"><i data-icon="right"></i></button>
+      <button class="plain" id="undo" data-label="undo"><i data-icon="undo"></i></button>
+    </div>
+    <div id="track"></div>
+  </section>
+  <div class="bottom"><span id="status" role="status"></span><button class="plain" id="reset"><i data-icon="example"></i><span data-text="example"></span></button></div>
+  <noscript>Enable JavaScript to preview and export a diff.</noscript>
+</main>
+<dialog id="importBox" aria-labelledby="importTitle">
+  <div class="bar"><h2 id="importTitle" data-text="importTitle"></h2><button class="plain" data-close data-label="close"><i data-icon="x"></i></button></div>
+  <p data-text="importGuide"></p>
+  <pre>git diff --no-color -U2 HEAD~1 HEAD</pre>
+  <textarea id="source" wrap="off" spellcheck="false" data-label="patch"></textarea>
+  <div id="importError" class="error" role="alert"></div>
+  <div class="bar">
+    <input id="file" type="file" accept=".diff,.patch,.txt,.json" hidden>
+    <button id="choose"><i data-icon="folder"></i><span data-text="file"></span></button>
+    <button id="apply" class="main" data-text="apply"></button>
+  </div>
+</dialog>
+<dialog id="exportBox" aria-labelledby="exportTitle">
+  <div class="bar"><h2 id="exportTitle" data-text="exportTitle"></h2><button data-close class="plain" data-label="close"><i data-icon="x"></i></button></div>
+  <p id="spec"></p>
+  <div id="formats"></div>
+  <div id="progress" hidden>
+    <div class="bar"><span id="progressText"></span><button class="plain" id="cancel" data-text="cancel"></button></div>
+    <progress value="0" max="1"></progress>
+  </div>
+  <div class="error" id="exportError" role="alert"></div>
+  <p data-text="review"></p>
+</dialog>
+<script type="module">
+const demo = "diff --git a/src/retry.ts b/src/retry.ts\n--- a/src/retry.ts\n+++ b/src/retry.ts\n@@ -8,7 +8,8 @@ export async function retry\n   const limit = options.attempts ?? 3;\n-  for (let n = 0; n <= limit; n++) {\n+  for (let n = 0; n < limit; n++) {\n     try {\n       return await request();\n     } catch (error) {\n+      if (n + 1 === limit) throw error;\n       await wait(delay(n));\n     }\ndiff --git a/src/delay.ts b/src/delay.ts\n--- a/src/delay.ts\n+++ b/src/delay.ts\n@@ -1,3 +1,5 @@\n+const MAX_DELAY = 8000;\n+\n export function delay(n: number) {\n-  return 500;\n+  return Math.min(500 * 2 ** n, MAX_DELAY);\n }\ndiff --git a/test/retry.test.ts b/test/retry.test.ts\n--- a/test/retry.test.ts\n+++ b/test/retry.test.ts\n@@ -12,2 +12,8 @@\n   expect(result).toEqual('ok');\n });\n+\n+test('respects the attempt limit', async () => {\n+  const fail = vi.fn().mockRejectedValue('busy');\n+  await expect(retry(fail)).rejects.toBe('busy');\n+  expect(fail).toHaveBeenCalledTimes(3);\n+});\n";
+const diffEscapes = { a: '\x07', b: '\b', t: '\t', n: '\n', v: '\v', f: '\f', r: '\r', '"': '"', '\\': '\\' };
+const diffUtf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+// Git's empty blob IDs (SHA-1 and SHA-256), including support for abbreviated IDs.
+const emptyBlobIds = [
+  'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391',
+  '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813',
+];
+
+function diffError(line, message) {
+  throw new Error(`Line ${line + 1}: ${message}`);
+}
+
+function diffPath(value, line) {
+  if (value.startsWith('"')) {
+    if (!/^"(?:[^"\\]|\\.)*"$/u.test(value)) diffError(line, 'Unclosed or invalid quoted path.');
+    // Git quotes bytes, so decode consecutive octal escapes as one UTF-8 run.
+    value = value.slice(1, -1).replace(/(?:\\[0-3][0-7]{2})+|\\./gu, run => {
+      if (run.length === 2) {
+        if (!Object.hasOwn(diffEscapes, run[1])) diffError(line, 'Invalid path escape.');
+        return diffEscapes[run[1]];
+      }
+      const bytes = new Uint8Array(run.length / 4);
+      for (let k = 0; k < bytes.length; k++) bytes[k] = parseInt(run.slice(k * 4 + 1, k * 4 + 4), 8);
+      try {
+        return diffUtf8.decode(bytes);
+      } catch {
+        diffError(line, 'Quoted path is not valid UTF-8.');
+      }
+    });
+  }
+  if (!value || value.includes('\0')) diffError(line, 'Invalid or missing file path.');
+  return value;
+}
+
+function diffNames(before, after, line) {
+  if (before === '/dev/null') before = null;
+  if (after === '/dev/null') after = null;
+  if ((!before || before.startsWith('a/')) && (!after || after.startsWith('b/'))) {
+    if (before) before = before.slice(2);
+    if (after) after = after.slice(2);
+  }
+  if ((!before && !after) || before === '' || after === '') diffError(line, 'Missing file name.');
+  return { before, after };
+}
+
+function diffPair(pair, separator, line) {
+  // Git leaves spaces unquoted. Prefer identical halves for names containing
+  // the separator itself, then look for a quoted or b/-prefixed second path.
+  const middle = (pair.length - separator.length) / 2;
+  let split = -1;
+  if (Number.isInteger(middle) && pair.startsWith(separator, middle)) {
+    const left = pair.slice(0, middle);
+    const right = pair.slice(middle + separator.length);
+    if (left === right || (left.startsWith('a/') && right === 'b/' + left.slice(2))) split = middle;
+  }
+  if (pair.startsWith('"')) split = pair.match(/^"(?:[^"\\]|\\.)*"/u)?.[0].length ?? -1;
+  if (split < 0) split = pair.indexOf(separator + '"');
+  if (split < 0) split = pair.indexOf(separator + 'b/');
+  if (split < 0) split = pair.indexOf(separator);
+  if (split < 1 || !pair.startsWith(separator, split)) diffError(line, 'Expected two paths.');
+  return diffNames(diffPath(pair.slice(0, split), line), diffPath(pair.slice(split + separator.length), line), line);
+}
+
+/** Parse ordinary Git or unified patches in file order, including repeated sections. */
+function parseDiff(text) {
+  if (typeof text !== 'string') throw new TypeError('Expected a diff as text.');
+  if (text.length > 4 * 1024 * 1024) throw new RangeError('Diff exceeds 4,194,304 UTF-16 code units.');
+  if (text.includes('\0')) throw new Error('Unexpected NUL byte. Provide a text diff, not a binary file.');
+  const rows = text.replace(/^\ufeff/, '').split(/\r?\n/, 100_002);
+  if (rows.at(-1) === '') rows.pop();
+  if (rows.length > 100_000) throw new RangeError('Diff exceeds 100,000 lines.');
+  let i = 0;
+  const at = prefix => rows[i]?.startsWith(prefix);
+  const fail = message => diffError(i, message);
+
+  function readHunk(file) {
+    const header = rows[i];
+    const match = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?:[ \t](.*))?$/u.exec(header);
+    if (!match) fail('Invalid hunk header. Expected @@ -start,count +start,count @@.');
+    const oldStart = Number(match[1]);
+    const newStart = Number(match[3]);
+    const oldCount = Number(match[2] ?? 1);
+    const newCount = Number(match[4] ?? 1);
+    if (!Number.isSafeInteger(oldStart + oldCount) || !Number.isSafeInteger(newStart + newCount) ||
+        (!oldStart && oldCount) || (!newStart && newCount) || (!oldCount && !newCount)) {
+      fail('Invalid hunk range.');
+    }
+    if ((file.status === 'added' && oldCount) || (file.status === 'deleted' && newCount)) {
+      fail('Hunk range conflicts with /dev/null.');
+    }
+    const lines = [];
+    let old = oldStart;
+    let next = newStart;
+    let changed = false;
+    i++;
+    // Trust the declared ranges, not apparent file headers in the source text.
+    while (old < oldStart + oldCount || next < newStart + newCount) {
+      const mark = rows[i]?.[0];
+      if (mark !== ' ' && mark !== '+' && mark !== '-') fail('Incomplete hunk. Check the line counts.');
+      const kind = mark === '+' ? 'add' : mark === '-' ? 'del' : 'context';
+      const oldNo = mark === '+' ? null : old++;
+      const newNo = mark === '-' ? null : next++;
+      if (old > oldStart + oldCount || next > newStart + newCount) fail('Hunk exceeds its declared line counts.');
+      if (mark === '+') file.additions++;
+      if (mark === '-') file.deletions++;
+      if (mark !== ' ') changed = true;
+      lines.push({ kind, text: rows[i++].slice(1), oldNo, newNo });
+      if (rows[i] === '\\ No newline at end of file') i++;
+    }
+    if (!changed) fail('Hunk has no added or deleted lines.');
+    file.hunks.push({ header, context: (match[5] ?? '').trim(), oldStart, newStart, lines });
+  }
+
+  function readFile() {
+    let names;
+    let status;
+    let mode = false;
+    let related;
+    let objects;
+    const git = at('diff --git ');
+    if (git) {
+      names = diffPair(rows[i].slice(11), ' ', i);
+      i++;
+      const seen = new Set();
+      while (i < rows.length) {
+        const meta = /^(index|similarity index|dissimilarity index|old mode|new file mode|deleted file mode|rename from|copy from) (.*)$/u.exec(rows[i]);
+        if (!meta) break;
+        const [, key, value] = meta;
+        if (seen.has(key)) fail('Repeated Git metadata.');
+        seen.add(key);
+        if (key === 'index') {
+          if (!/^[\da-f]+\.\.[\da-f]+(?: [0-7]{6})?$/i.test(value)) fail('Invalid Git index line.');
+          objects = value.toLowerCase().split(' ', 1)[0].split('..');
+        } else if (key.endsWith(' index')) {
+          if (!/^(?:100|\d{1,2})%$/.test(value)) fail('Invalid similarity score.');
+        } else if (key.endsWith('mode')) {
+          if (!/^[0-7]{6}$/.test(value) || mode || status) fail('Invalid or conflicting file mode.');
+          if (key === 'old mode') {
+            i++;
+            if (!/^new mode [0-7]{6}$/.test(rows[i]) || rows[i].slice(9) === value) fail('Expected a changed new mode.');
+            mode = true;
+          } else {
+            status = key === 'new file mode' ? 'added' : 'deleted';
+          }
+        } else {
+          if (status) fail('Conflicting Git file operations.');
+          const before = diffPath(value, i++);
+          const to = key === 'rename from' ? 'rename to ' : 'copy to ';
+          if (!at(to)) fail(`Missing ${to.trim()} path.`);
+          const after = diffPath(rows[i].slice(to.length), i);
+          if (before === after) fail('Source and destination must differ.');
+          related = { before, after };
+          status = key === 'rename from' ? 'renamed' : 'copied';
+        }
+        i++;
+      }
+      if (seen.has('similarity index') && !related) fail('Missing rename or copy paths.');
+    }
+    if (at('GIT binary patch')) fail('Binary patch payloads are unsupported. Use git diff without --binary.');
+    const expected = related ?? names;
+    const binary = at('Binary files ');
+    const unified = at('--- ');
+    if (binary) {
+      if (!rows[i].endsWith(' differ')) fail('Incomplete binary file header.');
+      names = diffPair(rows[i].slice(13, -7), ' and ', i);
+      status = 'binary';
+      i++;
+    } else if (unified) {
+      const before = diffPath(rows[i].slice(4).split('\t', 1)[0], i);
+      i++;
+      if (!at('+++ ')) fail('Expected a +++ file header after ---.');
+      const after = diffPath(rows[i].slice(4).split('\t', 1)[0], i);
+      names = diffNames(before, after, i);
+      if (expected && names.before && names.after &&
+          (related || expected.before === expected.after) &&
+          (names.before !== expected.before || names.after !== expected.after)) {
+        fail('File names disagree with the Git header.');
+      }
+      const operation = !names.before ? 'added' : !names.after ? 'deleted' : null;
+      if ((operation && status && operation !== status) ||
+          (!operation && (status === 'added' || status === 'deleted'))) fail('Contradictory file headers.');
+      status ??= operation ?? 'modified';
+      i++;
+      if (!at('@@ ')) fail('Expected a hunk starting with @@ after the file headers.');
+    } else if (mode) {
+      status ??= 'mode';
+    }
+    if (objects && !binary && !unified && objects[0] !== objects[1]) {
+      // A deleted file can lack a body with --irreversible-delete. Reporting
+      // zero deleted lines in that case would make the preview misleading.
+      const content = status === 'added' ? objects[1] : status === 'deleted' ? objects[0] : null;
+      if (!content || !emptyBlobIds.some(id => id.startsWith(content))) fail('Missing patch body for changed file.');
+    }
+    if (!status) fail('Expected a unified diff or a complete Git change.');
+    if (related) names = related;
+    const path = names.after ?? names.before;
+    const oldPath = names.before && names.before !== path ? names.before : null;
+    const file = { path, oldPath, status, additions: 0, deletions: 0, hunks: [] };
+    if (unified) while (at('@@ ')) readHunk(file);
+    return file;
+  }
+
+  const result = { files: [], additions: 0, deletions: 0 };
+  while (i < rows.length) {
+    if (rows[i] === '') { i++; continue; }
+    if (at('diff --cc ') || at('diff --combined ') || at('@@@')) fail('Combined merge diffs are unsupported.');
+    if (at('\x1b[')) fail('Use a plain text patch without color codes.');
+    if (/^diff (?:-[a-zA-Z]*u|--unified)/.test(rows[i])) {
+      i++;
+      if (!at('--- ') && !at('Binary files ')) fail('Expected a unified file header.');
+    }
+    const file = readFile();
+    result.files.push(file);
+    result.additions += file.additions;
+    result.deletions += file.deletions;
+  }
+  if (!result.files.length) throw new Error('No changes found. Provide a Git or unified diff.');
+  return result;
+}
+
+const ratios = { wide: [1600, 900], square: [1080, 1080], tall: [900, 1600] };
+const looks = ['lagoon', 'ember', 'paper', 'night'];
+const maxScenes = 120;
+
+// Keep short hunks together. On long hunks, discard only surplus unchanged rows.
+function pages(lines) {
+  if (lines.length <= 10) return [lines];
+  const rows = [];
+  let start = 0;
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].kind === 'context') continue;
+    if (i - start >= 5 && rows.length) {
+      rows.push(lines[start]);
+      rows.push(null);
+      start = i - 1;
+    }
+    start = Math.max(start, i - 2);
+    while (start <= i) rows.push(lines[start++]);
+  }
+  if (rows.length && start < lines.length) rows.push(lines[start]);
+  const result = [];
+  let chunk = [];
+  for (const line of rows) {
+    if (line === null || chunk.length === 10) {
+      if (chunk.some(r => r.kind !== 'context')) result.push(chunk);
+      chunk = [];
+    }
+    if (line) chunk.push(line);
+  }
+  if (chunk.some(r => r.kind !== 'context')) result.push(chunk);
+  return result;
+}
+
+function metadata(file) {
+  const row = (kind, text) => ({ kind, text, oldNo: null, newNo: null });
+  if (file.oldPath) return [row('del', file.oldPath), row('add', file.path)];
+  return [row('context', file.path)];
+}
+
+function makeStory(parsed, title = 'Change notes') {
+  const scenes = [];
+  for (const file of parsed.files) {
+    if (file.path.length > 8192 || file.oldPath?.length > 8192) throw new Error('File path exceeds 8,192 characters.');
+    const parts = file.hunks.length ? file.hunks.flatMap(h => pages(h.lines)) : [metadata(file)];
+    if (file.hunks.length && file.oldPath) parts.unshift(metadata(file));
+    for (const [i, lines] of parts.entries()) {
+      if (scenes.length >= maxScenes) throw new Error('Over 120 scenes. Select fewer files or reduce the diff.');
+      scenes.push({
+        id: scenes.length + 1,
+        file: file.path,
+        status: file.status,
+        lines,
+        caption: '',
+        part: parts.length > 1 ? (i + 1) + '/' + parts.length : '',
+        seconds: 4,
+        enabled: true
+      });
+    }
+  }
+  if (!scenes.length) throw new Error('No changed lines to show.');
+  return { version: 1, title, theme: 'lagoon', ratio: 'wide', scenes };
+}
+
+function validateStory(raw) {
+  const text = (s, max) => typeof s === 'string' && s.length <= max;
+  const bad = () => { throw new Error('This is not a valid DiffStage v1 project.'); };
+  if (!raw || raw.version !== 1 || !text(raw.title, 100) || !looks.includes(raw.theme) ||
+      !Object.hasOwn(ratios, raw.ratio) || typeof raw.ratio !== 'string' ||
+      !Array.isArray(raw.scenes) || !raw.scenes.length || raw.scenes.length > maxScenes) bad();
+  const scenes = raw.scenes.map((s, i) => {
+    if (!s || !text(s.file, 8192) || !text(s.caption, 160) || !text(s.part, 20) ||
+        !['modified', 'added', 'deleted', 'renamed', 'copied', 'binary', 'mode'].includes(s.status) ||
+        !Number.isInteger(s.seconds) || s.seconds < 2 || s.seconds > 12 ||
+        typeof s.enabled !== 'boolean' || !Array.isArray(s.lines) || !s.lines.length || s.lines.length > 10) bad();
+    const lines = s.lines.map(line => {
+      const number = n => n === null || (Number.isSafeInteger(n) && n >= 0);
+      if (!line || !['del', 'add', 'context'].includes(line.kind) || !text(line.text, 4194304) ||
+          !number(line.oldNo) || !number(line.newNo)) bad();
+      return { kind: line.kind, text: line.text, oldNo: line.oldNo, newNo: line.newNo };
+    });
+    return { id: i + 1, file: s.file, status: s.status, caption: s.caption, part: s.part,
+      lines, seconds: s.seconds, enabled: s.enabled };
+  });
+  if (!scenes.some(s => s.enabled)) bad();
+  return { version: 1, title: raw.title, theme: raw.theme, ratio: raw.ratio, scenes };
+}
+
+// Find the meaningful window of a long replacement once, not on every video frame.
+function focusPoints(scene) {
+  const lines = scene.lines;
+  const focus = lines.map(line => Math.max(0, line.text.search(/\S/)));
+  let i = 0;
+  while (i < lines.length) {
+    if (lines[i].kind !== 'del') { i++; continue; }
+    const before = i;
+    while (lines[i]?.kind === 'del') i++;
+    const after = i;
+    while (lines[i]?.kind === 'add') i++;
+    for (let n = 0; n < Math.min(after - before, i - after); n++) {
+      const a = lines[before + n].text, b = lines[after + n].text;
+      let k = 0;
+      while (k < a.length && k < b.length && a[k] === b[k]) k++;
+      if (k < a.length || k < b.length) focus[before + n] = focus[after + n] = k;
+    }
+  }
+  return focus;
+}
+
+function cut(story) {
+  const scenes = story.scenes.filter(s => s.enabled);
+  return { ...story, scenes, focus: scenes.map(focusPoints), duration: scenes.reduce((total, s) => total + s.seconds, 0) };
+}
+
+function frameAt(movie, time) {
+  time = Math.min(movie.duration, Math.max(0, time));
+  let start = 0;
+  for (const [index, scene] of movie.scenes.entries()) {
+    if (time < start + scene.seconds || index === movie.scenes.length - 1) {
+      return { index, start, phase: (time - start) / scene.seconds, scene };
+    }
+    start += scene.seconds;
+  }
+}
+
+
+
+// This renderer is shared by the editor, video frames and the exported player.
+function paint(canvas, movie, time, poster = false) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const { scene, index, phase: progress } = frameAt(movie, time);
+  const phase = poster ? 0.8 : progress;
+  const [base, mid, highlight, ink, accent] = {
+    lagoon: ['#a3aeff', '#7791fe', '#99ffe0', '#111c48', '#172e66'],
+    ember: ['#ffd09c', '#ff805f', '#fce2af', '#4a1f29', '#6e2134'],
+    paper: ['#ede9df', '#d9d8c8', '#fffef4', '#24352a', '#24483a'],
+    night: ['#11142a', '#392b76', '#427dc3', '#fff', '#c4c1ff']
+  }[movie.theme];
+  const w = canvas.width, h = canvas.height;
+  const wide = w > h, tall = h > w;
+  const scale = w / (wide ? 1600 : 1080);
+  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(t, 0)), 3);
+  const pad = n => String(n).padStart(2, '0');
+  const display = s => s.replace(/[\p{Cc}\p{Bidi_Control}]/gu, c => c === '\t' ? '  ' : '·');
+  const sans = '"Segoe UI", "PingFang SC", "Microsoft YaHei", Helvetica, Arial, sans-serif';
+  const mono = 'Consolas, "SFMono-Regular", "Liberation Mono", Menlo, monospace';
+  function font(size, weight = 500, family = sans) {
+    ctx.font = weight + ' ' + size + 'px ' + family;
+  }
+  function rect(x, y, width, height, radius, color) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, width, height, radius);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  function label(str, x, y, color, align = 'left') {
+    ctx.textAlign = align;
+    ctx.fillStyle = color;
+    ctx.fillText(str, x, y);
+  }
+  function fit(str, max, fromEnd = false) {
+    let chars = Array.from(str.slice(0, 500));
+    if (fromEnd) chars = Array.from(str.slice(-500));
+    const truncated = str.length > 500;
+    if (!truncated && ctx.measureText(str).width <= max) return str;
+    let lo = 0, hi = chars.length;
+    const shorten = n => fromEnd ? '…' + chars.slice(chars.length - n).join('') : chars.slice(0, n).join('') + '…';
+    while (lo < hi) {
+      const m = Math.ceil((lo + hi) / 2);
+      if (ctx.measureText(shorten(m)).width <= max) lo = m;
+      else hi = m - 1;
+    }
+    return shorten(lo);
+  }
+  function wrapped(str, width, lines) {
+    const out = [];
+    let current = '';
+    for (const piece of str.match(/\s+|[a-zA-Z0-9_$]+|./gu) ?? []) {
+      if (current && ctx.measureText(current + piece).width > width && out.length < lines - 1) {
+        out.push(current.trim());
+        current = '';
+      }
+      current += piece;
+    }
+    if (current) out.push(current.trim());
+    return out;
+  }
+  function code(str, x, y, available, focus) {
+    let start = 0;
+    if (focus > 0 && (focus > 400 || ctx.measureText(display(str.slice(0, focus + 4))).width > available)) {
+      start = Math.max(0, focus - 18);
+      while (start < focus && ctx.measureText(display(str.slice(start, focus))).width > available * 0.45) start++;
+      if (/[\udc00-\udfff]/.test(str[start])) start--;
+    }
+    const line = fit((start > 0 ? '…' : '') + display(str.slice(start, start + 2048)), available);
+    const tokens = line.match(/\/\/.*|# .*|"[^"]*?"|'[^']*?'|[a-zA-Z_$][\w$]*|\d+(?:\.\d+)?|[^\w$"']+|./gu) ?? [];
+    for (let i = 0; i < tokens.length; i++) {
+      const t = tokens[i];
+      let color = '#e2e5f8';
+      if (/^(?:\/\/|# )/.test(t)) color = '#97a4bd';
+      else if (/^["']/.test(t)) color = '#ffd592';
+      else if (/^\d/.test(t)) color = '#ffaf9d';
+      else if (/^(?:def|import|if|let|const|test|for|function|int|new|in|var|fn|as|export|from|return|throw|async|await|try|catch|else|class|match|pub|type|interface|true|false|null)$/.test(t)) color = '#ccaafc';
+      else if (/^\w/.test(t) && tokens[i + 1]?.startsWith('(')) color = '#8cdeff';
+      label(t, x, y, color);
+      x += ctx.measureText(t).width;
+    }
+  }
+
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.direction = 'ltr';
+  const gradient = ctx.createLinearGradient(0, 0, w * 0.85, h);
+  gradient.addColorStop(0, base);
+  gradient.addColorStop(0.52, mid);
+  gradient.addColorStop(1, highlight);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, w, h);
+
+  // Slow light and contour movement remains continuous between cuts.
+  const drift = Math.sin(time / 3);
+  const cx = w * (0.77 + drift * 0.09);
+  const glow = ctx.createRadialGradient(cx, -0.02 * h, 0, cx, 0, w * 0.68);
+  glow.addColorStop(0, highlight + 'b5');
+  glow.addColorStop(1, highlight + '00');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineWidth = Math.max(1, scale);
+  ctx.strokeStyle = movie.theme === 'night' ? '#ffffff20' : '#ffffff54';
+  for (let i = 0; i < 21; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.1, h * (0.48 + i * 0.028));
+    ctx.bezierCurveTo(w * 0.3, h * (1.48 - i * 0.03), w * 0.86, h * (0.22 + drift * 0.18 - i * 0.035), w * 1.2, h * (0.15 + i * 0.026));
+    ctx.stroke();
+  }
+
+  const enter = ease(phase * 5.5);
+  const leave = index < movie.scenes.length - 1 ? ease((phase - 0.91) / 0.09) : 0;
+  const margin = Math.round(w * (wide ? 0.08 : 0.055));
+  const bw = w - 2 * margin;
+  const titleY = tall ? h * 0.145 : h * 0.089;
+  const titleSize = (wide ? 40 : 38) * scale;
+  const fileSize = (wide ? 25 : 26) * scale;
+  const capSize = (wide ? 34 : 37) * scale;
+  font(titleSize, 700);
+  label(fit(display(movie.title), bw * 0.82), margin, titleY, ink);
+  font(fileSize, 600, mono);
+  label(pad(index + 1) + ' / ' + pad(movie.scenes.length), w - margin, titleY, accent, 'right');
+
+  const headerH = (wide ? 78 : 86) * scale;
+  const maxBoxHeight = h * (tall ? 0.53 : 0.67);
+  const rowH = Math.min((wide ? 56 : tall ? 78 : 64) * scale, (maxBoxHeight - headerH - 46 * scale) / scene.lines.length);
+  const boxH = headerH + Math.max(scene.lines.length, tall ? 5 : 4) * rowH + 46 * scale;
+  const top = Math.round(h * (tall ? 0.471 : 0.48) - boxH * 0.5);
+  const unit = Math.min((wide ? 33 : 31) * scale, rowH * 0.65);
+  ctx.save();
+  ctx.translate(0, (1 - enter) * 39 * scale - leave * 38 * scale);
+  ctx.globalAlpha = (0.42 + 0.58 * enter) * (1 - leave * 0.9);
+  ctx.shadowColor = '#0b11295c';
+  ctx.shadowBlur = 48 * scale;
+  ctx.shadowOffsetY = 24 * scale;
+  rect(margin, top, bw, boxH, 25 * scale, '#131729');
+  ctx.shadowColor = 'transparent';
+  ctx.clip();
+  ctx.fillStyle = '#1c2135';
+  ctx.fillRect(margin, top, bw, headerH);
+  ctx.fillStyle = '#30364a';
+  ctx.fillRect(margin, top + headerH, bw, 1.7 * scale);
+
+  font(fileSize, 600, mono);
+  const fileY = top + headerH / 2;
+  const left = margin + 31 * scale;
+  label('⌘', left, fileY, '#9ba5cb');
+  const rename = scene.status === 'renamed' || scene.status === 'copied';
+  const fileBadge = rename && scene.lines[0].oldNo === null && scene.lines[0].kind === 'del' ?
+    scene.status.toUpperCase() : scene.part || (scene.status !== 'modified' ? scene.status.toUpperCase() : '');
+  label(fit(display(scene.file.slice(-800)), bw - (fileBadge ? 260 : 115) * scale, true), left + 44 * scale, fileY, '#f1f2fb');
+  label(fileBadge, w - left, fileY, '#b5bed8', 'right');
+
+  const changes = scene.lines.filter(l => l.kind !== 'context');
+  const firstY = top + headerH + (boxH - headerH - scene.lines.length * rowH) / 2;
+  const maxNumber = Math.max(1, ...scene.lines.map(l => l.newNo ?? l.oldNo ?? 0));
+  const numSize = Math.min(unit * 0.74, 25 * scale);
+  const gutter = Math.max(78 * scale, (String(maxNumber).length * 0.63 + 1.2) * numSize);
+  const textX = margin + gutter + 55 * scale;
+  const textWidth = w - margin - textX - 27 * scale;
+  font(unit, 500, mono);
+  const longest = Math.max(1, ...scene.lines.map(l => ctx.measureText(display(l.text.slice(0, 240))).width));
+  const textSize = unit * Math.max(0.72, Math.min(1, textWidth / longest));
+  let changed = 0;
+  for (const [i, line] of scene.lines.entries()) {
+    const y = firstY + i * rowH, midY = y + rowH / 2;
+    const add = line.kind === 'add';
+    const number = line.kind === 'del' ? line.oldNo : line.newNo;
+    const tint = add ? '#66edba' : '#ff9098';
+    const animated = line.kind !== 'context';
+    let reveal = 1;
+    if (animated) {
+      const delay = 0.07 + (changed++ / Math.max(1, changes.length - 1)) * 0.38;
+      reveal = ease((phase - delay) / 0.17);
+      rect(margin, y, bw * reveal, rowH, 0, add ? '#194039' : '#442739');
+      rect(margin, y, 6 * scale, rowH, 0, tint);
+    }
+    font(numSize, 500, mono);
+    label(number ?? '', margin + gutter, midY, animated ? tint : '#929dbb', 'right');
+    ctx.save();
+    ctx.globalAlpha *= animated ? 0.14 + 0.86 * reveal : 0.86;
+    if (animated) {
+      font(unit, 600, mono);
+      label(add ? '+' : '−', margin + gutter + 26 * scale, midY, tint, 'center');
+    }
+    font(textSize, 500, mono);
+    code(line.text, textX + (1 - reveal) * 22 * scale, midY, textWidth, movie.focus[index][i]);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  if (scene.caption) {
+    ctx.save();
+    ctx.globalAlpha = (0.3 + 0.7 * ease(phase * 3)) * (1 - leave);
+    font(capSize, 600);
+    const lines = wrapped(display(scene.caption), bw, tall ? 4 : 2);
+    const step = capSize * 1.27;
+    lines.forEach((s, i) => label(fit(s, bw), w / 2, h * (tall ? 0.833 : 0.906) + step * (i - (lines.length - 1) / 2), ink, 'center'));
+    ctx.restore();
+  }
+  const barW = (bw - 8 * scale * Math.min(movie.scenes.length - 1, 16)) / Math.min(movie.scenes.length, 17);
+  const barCount = Math.min(movie.scenes.length, 17);
+  const step = movie.scenes.length > 17 ? time / movie.duration * barCount : index + progress;
+  for (let i = 0; i < barCount; i++) {
+    const x = margin + i * (barW + 8 * scale), y = h * 0.974;
+    rect(x, y, barW, 5 * scale, 2 * scale, ink + '33');
+    if (step > i) rect(x, y, barW * Math.min(1, step - i), 5 * scale, 2 * scale, ink);
+  }
+  ctx.restore();
+}
+
+
+
+
+function playMovie(movie) {
+  const canvas = document.querySelector('canvas');
+  const button = document.querySelector('button');
+  const seek = document.querySelector('input');
+  const readout = document.querySelector('output');
+  const show = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+  const draw = time => {
+    seek.value = time;
+    readout.textContent = show(time) + ' / ' + show(movie.duration);
+    paint(canvas, movie, time);
+  };
+  let playing = false, start, request;
+  function tick() {
+    const time = (performance.now() - start) / 1000;
+    draw(Math.min(time, movie.duration));
+    if (time >= movie.duration) pause();
+    else request = requestAnimationFrame(tick);
+  }
+  function pause() {
+    playing = false;
+    cancelAnimationFrame(request);
+    button.textContent = '▶';
+    button.setAttribute('aria-label', 'Play');
+  }
+  function toggle() {
+    if (playing) return pause();
+    if (+seek.value >= movie.duration) seek.value = 0;
+    playing = true;
+    button.textContent = 'Ⅱ';
+    button.setAttribute('aria-label', 'Pause');
+    start = performance.now() - Number(seek.value) * 1000;
+    tick();
+  }
+  button.onclick = canvas.onclick = toggle;
+  seek.max = movie.duration;
+  seek.oninput = () => { pause(); draw(Number(seek.value)); };
+  document.title = movie.title || 'DiffStage';
+  draw(0);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle();
+  else {
+    paint(canvas, movie, movie.scenes[0].seconds * 0.8);
+    pause();
+  }
+}
+
+// Serialize data separately from executable code. Never inline raw patch text in markup.
+function playerHTML(movie) {
+  const [width, height] = ratios[movie.ratio];
+  const encoded = JSON.stringify(movie).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e');
+  const functions = [frameAt, paint, playMovie].map(fn => fn.toString()).join('\n');
+  return [
+    '<!doctype html><html lang="en"><meta charset="utf-8">',
+    '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; base-uri \'none\'">',
+    '<title>DiffStage</title><style>',
+    'body{margin:0;background:#0f1016;color:#fff;font:14px system-ui;display:grid;min-height:100dvh;place-items:center}',
+    'main{width:min(96vw, (100dvh - 80px) * ' + width / height + ');max-width:1600px}',
+    'canvas{width:100%;display:block;cursor:pointer;border-radius:12px}footer{display:flex;align-items:center;gap:1rem;margin-top:12px}',
+    'button{border:0;font:18px system-ui;background:#c6f776;color:#161a21;width:42px;height:42px;border-radius:50%;cursor:pointer}',
+    'input{flex:1;min-width:20px;accent-color:#c6f776}output{font-variant-numeric:tabular-nums}</style>',
+    '<main><canvas width="' + width + '" height="' + height + '"></canvas>',
+    '<footer><button aria-label="Play">▶</button><input type="range" step="any" min="0" aria-label="Time"><output></output></footer></main>',
+    '<script id="movie" type="application/json">' + encoded + '<' + '/script>',
+    '<script>' + functions + '\nplayMovie(JSON.parse(document.querySelector("#movie").textContent));<' + '/script></html>'
+  ].join('\n');
+}
+
+
+
+
+// A single, constant-rate AVC video track. No edit list, audio or reordered frames.
+function mp4Track({ width, height, fps, frames, keys, avcc }) {
+  const bytes = (...args) => Uint8Array.of(...args);
+  const u16 = n => bytes(n >>> 8, n);
+  const u32 = n => bytes(n >>> 24, n >>> 16, n >>> 8, n);
+  const zero = n => new Uint8Array(n);
+  const ascii = s => new TextEncoder().encode(s);
+  const box = (type, ...parts) => {
+    const contents = new Blob(parts);
+    return new Blob([u32(contents.size + 8), ascii(type), contents]);
+  };
+  const full = (type, flags, ...parts) => box(type, u32(flags), ...parts);
+  const matrix = new Blob([u32(65536), zero(12), u32(65536), zero(12), u32(1 << 30)]);
+  const count = frames.length;
+  if (!avcc || !count || keys[0] !== 1) throw new Error('Missing AVC configuration or initial keyframe.');
+  const ftyp = box('ftyp', ascii('isom'), u32(512), ascii('isomiso2avc1mp41'));
+  const mdat = box('mdat', ...frames);
+  const mvhd = full('mvhd', 0, zero(8), u32(fps), u32(count), u32(65536), u16(256), zero(10), matrix, zero(24), u32(2));
+  const tkhd = full('tkhd', 7, zero(8), u32(1), zero(4), u32(count), zero(16), matrix, u32(width * 65536), u32(height * 65536));
+  const mdhd = full('mdhd', 0, zero(8), u32(fps), u32(count), u16(0x55c4), zero(2));
+  const hdlr = full('hdlr', 0, zero(4), ascii('vide'), zero(12), ascii('DiffStage\0'));
+  const vmhd = full('vmhd', 1, zero(8));
+  const dinf = box('dinf', full('dref', 0, u32(1), full('url ', 1)));
+  const avc1 = box('avc1', zero(6), u16(1), zero(16), u16(width), u16(height),
+    u32(72 << 16), u32(72 << 16), zero(4), u16(1), zero(32), u16(24), u16(65535), box('avcC', avcc));
+  const stbl = box('stbl',
+    full('stsd', 0, u32(1), avc1),
+    full('stts', 0, u32(1), u32(count), u32(1)),
+    full('stss', 0, u32(keys.length), ...keys.map(u32)),
+    full('stsc', 0, u32(1), u32(1), u32(count), u32(1)),
+    full('stsz', 0, u32(0), u32(count), ...frames.map(frame => u32(frame.byteLength))),
+    full('stco', 0, u32(1), u32(ftyp.size + 8)));
+  const minf = box('minf', vmhd, dinf, stbl);
+  const trak = box('trak', tkhd, box('mdia', mdhd, hdlr, minf));
+  return new Blob([ftyp, mdat, box('moov', mvhd, trak)], { type: 'video/mp4' });
+}
+
+async function encodeVideo(movie, progress, signal) {
+  const [width, height] = ratios[movie.ratio];
+  const fps = 24;
+  const frameCount = movie.duration * fps;
+  if (movie.duration > 120) throw new Error('MP4 clips are limited to 120 seconds.');
+  const config = {
+    codec: 'avc1.420028', width, height, framerate: fps,
+    bitrate: 5500000, latencyMode: 'quality', avc: { format: 'avc' }
+  };
+  if (!globalThis.VideoEncoder || !(await VideoEncoder.isConfigSupported(config)).supported) {
+    throw new Error('H.264 encoding is unavailable. Open in desktop Chrome or Edge, or export an HTML player.');
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const frames = [], keys = [];
+  let avcc, failure;
+  const stamp = i => Math.round(i * 1e6 / fps);
+  const encoder = new VideoEncoder({
+    error: e => { failure = e; },
+    output(chunk, metadata) {
+      if (chunk.timestamp !== stamp(frames.length)) {
+        failure = new Error('The encoder skipped or reordered frames. Try the HTML export.');
+      }
+      if (metadata?.decoderConfig?.description) avcc = metadata.decoderConfig.description;
+      if (chunk.type === 'key') keys.push(frames.length + 1);
+      const frame = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(frame);
+      frames.push(frame);
+    }
+  });
+  try {
+    encoder.configure(config);
+    let nextCut = 0, part = 0;
+    for (let i = 0; i < frameCount; i++) {
+      signal.throwIfAborted();
+      if (failure) throw failure;
+      const atCut = i === nextCut;
+      if (atCut) nextCut += movie.scenes[part++].seconds * fps;
+      paint(canvas, movie, i / fps);
+      const frame = new VideoFrame(canvas, { timestamp: stamp(i), duration: stamp(i + 1) - stamp(i) });
+      try {
+        encoder.encode(frame, { keyFrame: atCut || i % (2 * fps) === 0 });
+      } finally {
+        frame.close();
+      }
+      if (i % 6 === 0) {
+        progress(i / frameCount);
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      while (encoder.encodeQueueSize > 10 && !failure) {
+        signal.throwIfAborted();
+        await new Promise(resolve => setTimeout(resolve, 5));
+      }
+    }
+    await encoder.flush();
+    signal.throwIfAborted();
+    if (failure) throw failure;
+    if (frames.length !== frameCount) throw new Error('The video encoder returned an incomplete sequence.');
+    progress(1);
+    return mp4Track({ width, height, fps, frames, keys, avcc });
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+}
+
+const $ = id => document.getElementById(id);
+const icons = {
+  globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M2 12h20 M12 2q-8 10 0 20 8-10 0-20',
+  upload: 'M12 16V3m-5 5 5-5 5 5 M4 14v6h16v-6',
+  download: 'M12 3v12m-5-5 5 5 5-5 M4 15v5h16v-5',
+  pen: 'M4 16 17 3l4 4L8 20l-5 1z M14 6l4 4',
+  lock: 'M5 10h14v11H5z M8 10V7q0-4 4-4t4 4v3 M12 14v3',
+  prev: 'M5 5v14M19 5 8 12l11 7z',
+  next: 'M19 5v14M5 5l11 7-11 7z',
+  play: 'M7 4l13 8-13 8z',
+  pause: 'M7 5h3v14H7zM14 5h3v14h-3z',
+  max: 'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',
+  sliders: 'M3 6h3m4 0h11M3 12h11m4 0h3M3 18h5m4 0h9 M10 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M12 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  type: 'M4 8V5h16v3m-8-3v15m-4 0h8',
+  layers: 'M2 7l10-5 10 5-10 5z M2 12l10 5 10-5M2 17l10 5 10-5',
+  left: 'M20 12H4m7-7-7 7 7 7',
+  right: 'M4 12h16m-7-7 7 7-7 7',
+  undo: 'M4 10h10a6 6 0 0 1 0 12h-2 M10 4l-6 6 6 6',
+  eye: 'M2 12q10-16 20 0-10 16-20 0 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  hidden: 'M3 3l18 18 M9 5.5Q16 3 22 12l-2 3 M17 18Q9 23 2 12l3-4',
+  x: 'M5 5l14 14M5 19 19 5',
+  example: 'M3 5v6h6 M3 11a9 9 0 1 1 2 7',
+  folder: 'M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z M3 10h18'
+};
+function el(tag, name, value) {
+  const node = document.createElement(tag);
+  if (name) node.className = name;
+  if (value != null) node.textContent = value;
+  return node;
+}
+function svg(node, name) {
+  const fill = ['play','pause'].includes(name) ? 'currentColor' : 'none';
+  node.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="' + fill + '" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + icons[name] + '"/></svg>';
+}
+document.querySelectorAll('[data-icon]').forEach(node => svg(node, node.dataset.icon));
+
+const texts = {
+  zh: {
+    language: 'EN', import: '导入', export: '导出', local: '仅在本机处理',
+    title: '短片标题', previous: '上一个片段', next: '下一个片段', play: '播放', pause: '暂停',
+    full: '切换全屏', style: '画面风格', caption: '片段字幕', duration: '片段时长',
+    scenes: '分镜', back: '将当前片段前移', forward: '将当前片段后移', undo: '撤销上一次编辑',
+    eye: '排除此片段', hidden: '加入此片段', last: '至少保留一个片段',
+    seek: '跳转播放时间', file: '选择文件', example: '载入示例', close: '关闭',
+    importTitle: '导入代码变更', importGuide: '粘贴统一格式的 diff，或选择 .diff、.patch 或 DiffStage 项目文件。可用下面的命令生成补丁。',
+    apply: '生成分镜', patch: '补丁或项目 JSON', exportTitle: '导出作品', edit: '可为此片段添加说明',
+    review: '导出前请核对代码。HTML 包含选中片段的完整行，项目文件还保留已排除的片段。',
+    fileCount: n => n + ' 个文件', sample: '示例', hint: '空格键播放或暂停，左右方向键切换片段。',
+    demoTitle: '让请求按预期重试', notes: ['最多尝试三次，最后一次失败立即抛出异常。','每次等待时间加倍，最长不超过 8 秒。','用测试锁定请求次数，防止重复调用。'],
+    defaultTitle: '代码变更', drop: '松开导入补丁或项目', saved: '已导出', cancel: '取消', making: '正在编码',
+    replace: '替换当前作品？请先导出 JSON，以便保留未保存的编辑。',
+    formats: [
+      ['MP4','视频短片','H.264 无声视频 · 24 fps · 最长 120 秒'],
+      ['HTML','离线播放器','带播放和进度控制，只包含选中片段'],
+      ['PNG','当前画面','保存预览中的这一帧'],
+      ['JSON','可编辑项目','保留所有片段和设置，下次可重新导入']
+    ],
+    theme: ['海湾','日落','暖纸','极夜'], oversize: '文件过大，请拆分为 16 MiB 以内的文件。',
+    readError: '文件读取失败，请使用 UTF-8 编码。', chooseOne: '请一次选择一个文件。',
+    noCodec: '当前环境无法编码 H.264，请用桌面版 Chrome 或 Edge 打开，或导出 HTML。',
+    tooLong: '视频最长 120 秒，请缩短片段，或选择 HTML 播放器。', aspect: '画面比例'
+  },
+  en: {
+    language: '中文', import: 'Import', export: 'Export', local: 'Local only',
+    title: 'Video title', previous: 'Previous scene', next: 'Next scene', play: 'Play', pause: 'Pause',
+    full: 'Toggle full screen', style: 'Stage style', caption: 'Scene caption', duration: 'Duration',
+    scenes: 'Storyboard', back: 'Move scene left', forward: 'Move scene right', undo: 'Undo last edit',
+    eye: 'Hide this scene', hidden: 'Include this scene', last: 'Keep at least one scene',
+    seek: 'Playback position', file: 'Choose file', example: 'Load example', close: 'Close',
+    importTitle: 'Import changes', importGuide: 'Paste a unified diff or choose a .diff, .patch or DiffStage project. To get a patch, try this command.',
+    apply: 'Build scenes', patch: 'Patch or project JSON', exportTitle: 'Export', edit: 'Describe this change',
+    review: 'Review your code before sharing. HTML includes complete lines from the selected scenes. Project files also include hidden scenes.',
+    fileCount: n => n + (n === 1 ? ' file' : ' files'), sample: 'Example', hint: 'Space to play or pause. Use the arrow keys to change scenes.',
+    demoTitle: 'Smarter retries', notes: ['Stop after the third attempt and surface the last error.','Double the wait after each failure, up to eight seconds.','Guard against extra calls with a regression test.'],
+    defaultTitle: 'Change notes', drop: 'Drop a diff or project file', saved: 'Exported', cancel: 'Cancel', making: 'Encoding',
+    replace: 'Replace the current work? Save a JSON project first to keep unsaved changes.',
+    formats: [
+      ['MP4','Video clip','Silent H.264 · 24 fps · Up to 120 seconds'],
+      ['HTML','Offline player','Playback controls and selected scenes'],
+      ['PNG','Current frame','Capture the exact preview frame'],
+      ['JSON','Editable project','All scenes and settings for your next session']
+    ],
+    theme: ['Lagoon','Ember','Paper','Night'], oversize: 'Split files larger than 16 MiB before importing.',
+    readError: 'Could not read this file. Save it as UTF-8 first.', chooseOne: 'Choose one file at a time.',
+    noCodec: 'H.264 unavailable. Use desktop Chrome or Edge, or export HTML.',
+    tooLong: 'MP4 is limited to 120 seconds. Shorten the video or export HTML.', aspect: 'Aspect ratio'
+  }
+};
+const preview = $('canvas');
+let lang = navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
+let t = texts[lang];
+let story, movie, active, clock = 0, playing = false, start = 0, request, controller, poster = true;
+let example = true, dirty = false, savedStory = '', undoList = [];
+const pad = n => String(n).padStart(2, '0');
+const timeString = n => pad(Math.floor(n / 60)) + ':' + pad(Math.floor(n % 60));
+function label(node, text) {
+  node.title = text;
+  node.setAttribute('aria-label', text);
+}
+function slider(node) {
+  node.style.setProperty('--pos', ((+node.value - +node.min) / (+node.max - +node.min) * 100) + '%');
+}
+function sizeTitle() {
+  const ctx = document.createElement('canvas').getContext('2d');
+  const css = getComputedStyle($('title'));
+  ctx.font = css.fontWeight + ' ' + css.fontSize + ' ' + css.fontFamily;
+  $('title').style.width = Math.ceil(ctx.measureText($('title').value || t.title).width + 12) + 'px';
+}
+function languages() {
+  t = texts[lang];
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.body.dataset.hint = t.drop;
+  document.querySelectorAll('[data-text]').forEach(n => n.textContent = t[n.dataset.text]);
+  document.querySelectorAll('[data-label]').forEach(n => label(n, t[n.dataset.label]));
+  label($('title'), t.title);
+  $('title').placeholder = t.title;
+  label($('caption'), t.caption);
+  $('caption').placeholder = t.edit;
+  label($('themes'), t.style);
+  label($('ratios'), t.aspect);
+  $('source').placeholder = 'diff --git a/src/main.ts b/src/main.ts\n--- a/src/main.ts\n+++ b/src/main.ts\n@@ -1 +1 @@\n-const n = 0;\n+const n = 1;';
+  $('status').textContent = t.hint;
+  $('formats').replaceChildren();
+  for (const [ext, title, detail] of t.formats) {
+    const button = el('button');
+    button.dataset.format = ext;
+    const note = el('span', null, title);
+    note.append(el('small', null, detail));
+    button.append(el('b', null, ext), note);
+    button.onclick = () => output(ext);
+    $('formats').append(button);
+  }
+  $('themes').replaceChildren();
+  const gradients = [['#919aff','#99ffe0'],['#ff895c','#ffdbac'],['#d8d9c7','#fffef4'],['#362874','#438fd4']];
+  looks.forEach((theme, i) => {
+    const button = el('button');
+    button.dataset.theme = theme;
+    label(button, t.theme[i]);
+    button.style.setProperty('--a', gradients[i][0]);
+    button.style.setProperty('--b', gradients[i][1]);
+    const tile = el('div', 'tile');
+    tile.append(el('span'), el('span'), el('span'));
+    button.append(tile);
+    button.onclick = () => editStyle('theme', theme);
+    $('themes').append(button);
+  });
+}
+function syncStyle() {
+  const [w, h] = ratios[story.ratio];
+  if (preview.width !== w || preview.height !== h) {
+    preview.width = w;
+    preview.height = h;
+  }
+  for (const node of document.querySelectorAll('[data-ratio]')) node.setAttribute('aria-pressed', String(story.ratio === node.dataset.ratio));
+  for (const node of document.querySelectorAll('[data-theme]')) node.setAttribute('aria-pressed', String(story.theme === node.dataset.theme));
+}
+function pause() {
+  playing = false;
+  cancelAnimationFrame(request);
+  svg($('play').firstElementChild, 'play');
+  label($('play'), t.play);
+}
+function scrub(target, force = false, still = false) {
+  poster = still;
+  clock = Math.max(0, Math.min(movie.duration, target));
+  const frame = frameAt(movie, clock);
+  if (frame.scene !== active || force) {
+    active = frame.scene;
+    $('caption').value = active.caption;
+    $('seconds').value = active.seconds;
+    $('secondsValue').textContent = active.seconds + 's';
+    slider($('seconds'));
+    $('selected').textContent = pad(frame.index + 1) + ' / ' + pad(movie.scenes.length);
+    $('previous').disabled = frame.index === 0;
+    $('next').disabled = frame.index === movie.scenes.length - 1;
+    const pos = story.scenes.indexOf(active);
+    $('back').disabled = pos === 0;
+    $('forward').disabled = pos === story.scenes.length - 1;
+    const track = $('track');
+    [...track.children].forEach((node, i) => {
+      node.classList.toggle('active', i === pos);
+      node.querySelector('.pick').setAttribute('aria-pressed', String(i === pos));
+    });
+    const card = track.children[pos];
+    if (card) {
+      const here = card.getBoundingClientRect(), bounds = track.getBoundingClientRect();
+      if (here.right > bounds.right || here.left < bounds.left) track.scrollLeft += here.left - bounds.left - 2;
+    }
+  }
+  $('seek').value = clock;
+  slider($('seek'));
+  $('time').textContent = timeString(clock);
+  paint(preview, movie, clock, poster);
+}
+function tick() {
+  scrub((performance.now() - start) / 1000);
+  if (clock >= movie.duration) pause();
+  else request = requestAnimationFrame(tick);
+}
+function toggle() {
+  if (playing) return pause();
+  if (clock >= movie.duration) clock = 0;
+  playing = true;
+  svg($('play').firstElementChild, 'pause');
+  label($('play'), t.pause);
+  start = performance.now() - clock * 1000;
+  tick();
+}
+function jump(scene) {
+  pause();
+  let time = 0;
+  for (const item of movie.scenes) {
+    if (item === scene) return scrub(time, true, true);
+    time += item.seconds;
+  }
+}
+function checkpoint() {
+  pause();
+  undoList.push({ story: { ...story, scenes: story.scenes.map(s => ({ ...s })) }, id: active.id });
+  if (undoList.length > 30) undoList.shift();
+  $('undo').disabled = false;
+  dirty = true;
+  $('status').textContent = t.hint;
+}
+function cards() {
+  const track = $('track');
+  track.replaceChildren();
+  for (const [i, scene] of story.scenes.entries()) {
+    const card = el('div', scene.enabled ? 'card' : 'card off');
+    const pick = el('button', 'pick');
+    const head = el('div', 'sceneHead');
+    const info = el('div', 'sceneInfo');
+    head.append(el('span', 'counter', pad(i + 1)), el('strong', null, scene.file.split('/').pop() + (scene.part ? ' · ' + scene.part : '')));
+    const counts = kind => scene.lines.filter(l => l.kind === kind).length;
+    if (['modified','added','deleted'].includes(scene.status) && (counts('add') || counts('del'))) {
+      info.append(el('span', 'plus', '+' + counts('add')), el('span', 'minus', '−' + counts('del')));
+    } else info.append(el('span', '', scene.status));
+    info.append(el('span', 'duration', scene.seconds + 's'));
+    pick.append(head, info);
+    pick.title = scene.file;
+    pick.onclick = () => scene.enabled ? jump(scene) : flip(scene);
+    const visible = el('button', 'plain eye');
+    const symbol = el('i');
+    svg(symbol, scene.enabled ? 'eye' : 'hidden');
+    visible.append(symbol);
+    visible.disabled = scene.enabled && movie.scenes.length === 1;
+    label(visible, visible.disabled ? t.last : scene.enabled ? t.eye : t.hidden);
+    visible.onclick = () => flip(scene);
+    card.append(pick, visible);
+    track.append(card);
+  }
+}
+function refresh(id) {
+  pause();
+  movie = cut(story);
+  $('title').value = story.title;
+  sizeTitle();
+  $('fileMeta').textContent = (example ? t.sample + ' · ' : '') + t.fileCount(new Set(movie.scenes.map(s => s.file)).size);
+  $('sceneCount').textContent = movie.scenes.length;
+  $('end').textContent = timeString(movie.duration);
+  $('seek').max = movie.duration;
+  $('undo').disabled = !undoList.length;
+  syncStyle();
+  cards();
+  jump(movie.scenes.find(s => s.id === id) || movie.scenes[0]);
+}
+function loadStory(next, isExample = false) {
+  dirty = false;
+  example = isExample;
+  story = next;
+  savedStory = JSON.stringify(next);
+  undoList = [];
+  refresh();
+  $('status').textContent = t.hint;
+}
+function sampleStory() {
+  const sample = makeStory(parseDiff(demo), t.demoTitle);
+  sample.scenes.forEach((s, i) => s.caption = t.notes[i] || '');
+  loadStory(sample, true);
+}
+function editStyle(field, value) {
+  if (story[field] === value) return;
+  checkpoint();
+  story[field] = movie[field] = value;
+  syncStyle();
+  scrub(clock, false, poster);
+}
+function flip(scene) {
+  if (scene.enabled && movie.scenes.length < 2) return;
+  checkpoint();
+  scene.enabled = !scene.enabled;
+  refresh(scene.enabled ? scene.id : active.id);
+}
+function move(direction) {
+  const i = story.scenes.indexOf(active);
+  const j = i + direction;
+  if (!story.scenes[j]) return;
+  checkpoint();
+  [story.scenes[i], story.scenes[j]] = [story.scenes[j], story.scenes[i]];
+  refresh(active.id);
+}
+function undo() {
+  if (!undoList.length) return;
+  const previous = undoList.pop();
+  story = previous.story;
+  dirty = JSON.stringify(story) !== savedStory;
+  refresh(previous.id);
+}
+
+$('play').onclick = preview.onclick = toggle;
+$('previous').onclick = () => jump(movie.scenes[movie.scenes.indexOf(active) - 1]);
+$('next').onclick = () => jump(movie.scenes[movie.scenes.indexOf(active) + 1]);
+$('back').onclick = () => move(-1);
+$('forward').onclick = () => move(1);
+$('undo').onclick = undo;
+$('seek').oninput = () => { pause(); scrub(+$('seek').value); };
+$('fullscreen').onclick = async () => {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else await $('monitor').requestFullscreen();
+};
+if (!document.fullscreenEnabled) $('fullscreen').hidden = true;
+for (const node of document.querySelectorAll('[data-ratio]')) node.onclick = () => editStyle('ratio', node.dataset.ratio);
+$('language').onclick = () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  languages();
+  if (example && !dirty && !undoList.length) sampleStory();
+  else refresh(active.id);
+};
+for (const field of ['title', 'caption', 'seconds']) {
+  const input = $(field);
+  let editing = false;
+  input.onblur = input.onchange = () => { editing = false; };
+  input.onfocus = () => pause();
+  input.oninput = () => {
+    if (!editing) checkpoint();
+    editing = true;
+    if (field === 'title') {
+      story.title = movie.title = input.value;
+      sizeTitle();
+    } else if (field === 'caption') active.caption = input.value;
+    else {
+      active.seconds = +input.value;
+      movie = cut(story);
+      $('secondsValue').textContent = active.seconds + 's';
+      $('end').textContent = timeString(movie.duration);
+      $('seek').max = movie.duration;
+      slider(input);
+      cards();
+      return jump(active);
+    }
+    scrub(clock, false, poster);
+  };
+}
+window.addEventListener('resize', sizeTitle);
+window.addEventListener('beforeunload', event => {
+  if (dirty) { event.preventDefault(); event.returnValue = true; }
+});
+document.addEventListener('keydown', event => {
+  if (document.querySelector('dialog[open]') || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.target.matches('input,textarea,button')) return;
+  if (['Space','ArrowLeft','ArrowRight'].includes(event.code)) {
+    event.preventDefault();
+    if (event.code === 'Space') toggle();
+    else $(event.code === 'ArrowLeft' ? 'previous' : 'next').click();
+  }
+});
+
+function okToReplace() {
+  return !dirty || confirm(t.replace);
+}
+$('reset').onclick = () => { if (okToReplace()) sampleStory(); };
+// A slow disk read must not replace a later drop, paste or edit.
+let sourceVersion = 0;
+function sourceChanged(message = '') {
+  sourceVersion++;
+  $('importError').textContent = message;
+  $('apply').disabled = false;
+}
+function clearSource(message) {
+  $('source').value = '';
+  sourceChanged(message);
+}
+$('source').oninput = () => sourceChanged();
+function importer() {
+  pause();
+  clearSource();
+  $('importBox').showModal();
+}
+$('importBtn').onclick = importer;
+$('choose').onclick = () => $('file').click();
+async function readFile(file) {
+  if (file.size > 16 * 1024 * 1024) return clearSource(t.oversize);
+  clearSource();
+  const version = sourceVersion;
+  $('apply').disabled = true;
+  try {
+    const bytes = await file.arrayBuffer();
+    if (version !== sourceVersion) return;
+    $('source').value = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    if (version === sourceVersion) $('importError').textContent = t.readError;
+  } finally {
+    if (version === sourceVersion) $('apply').disabled = false;
+  }
+}
+$('file').onchange = async e => {
+  if (e.target.files[0]) await readFile(e.target.files[0]);
+  e.target.value = '';
+};
+window.ondragover = e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  if (!$('exportBox').open) document.body.classList.add('drop');
+};
+window.ondragleave = () => document.body.classList.remove('drop');
+window.ondrop = e => {
+  document.body.classList.remove('drop');
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault();
+  if ($('exportBox').open) return;
+  if (!$('importBox').open) importer();
+  if (e.dataTransfer.files.length !== 1) clearSource(t.chooseOne);
+  else readFile(e.dataTransfer.files[0]);
+};
+$('apply').onclick = () => {
+  try {
+    const text = $('source').value;
+    const project = text.trimStart().startsWith('{') ? validateStory(JSON.parse(text)) : makeStory(parseDiff(text), t.defaultTitle);
+    if (!okToReplace()) return;
+    loadStory(project);
+    $('importBox').close();
+  } catch (e) {
+    $('importError').textContent = e.message;
+  }
+};
+$('importBox').onclose = () => clearSource();
+for (const node of document.querySelectorAll('[data-close]')) {
+  node.onclick = () => node.closest('dialog').close();
+}
+$('exportBtn').onclick = () => {
+  pause();
+  $('spec').textContent = ratios[movie.ratio].join(' × ') + '  ·  ' + timeString(movie.duration);
+  $('exportError').textContent = '';
+  $('exportBox').showModal();
+};
+$('exportBox').onclose = $('cancel').onclick = () => controller?.abort();
+function saveFile(blob, ext) {
+  const anchor = el('a');
+  anchor.download = 'diffstage.' + ext.toLowerCase();
+  const url = URL.createObjectURL(blob);
+  anchor.href = url;
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function showProgress(fraction) {
+  $('progressText').textContent = t.making + ' · ' + Math.round(fraction * 100) + '%';
+  document.querySelector('progress').value = fraction;
+}
+async function output(ext) {
+  if (controller) return;
+  $('exportError').textContent = '';
+  try {
+    let blob;
+    if (ext === 'MP4') {
+      if (movie.duration > 120) throw new Error(t.tooLong);
+      controller = new AbortController();
+      $('formats').hidden = true;
+      $('progress').hidden = false;
+      showProgress(0);
+      blob = await encodeVideo(movie, showProgress, controller.signal);
+      controller.signal.throwIfAborted();
+    } else if (ext === 'HTML') {
+      blob = new Blob([playerHTML(movie)], { type: 'text/html;charset=utf-8' });
+    } else if (ext === 'PNG') {
+      blob = await new Promise(resolve => preview.toBlob(resolve));
+      if (!blob) throw new Error('PNG export failed.');
+    } else if (ext === 'JSON') {
+      savedStory = JSON.stringify(story);
+      blob = new Blob([savedStory], { type: 'application/json' });
+      dirty = false;
+    }
+    saveFile(blob, ext);
+    $('exportBox').close();
+    $('status').textContent = t.saved + ' · diffstage.' + ext.toLowerCase();
+  } catch (e) {
+    if (e.name !== 'AbortError') $('exportError').textContent =
+      e.name === 'NotSupportedError' || e.message.startsWith('H.264') ? t.noCodec : e.message;
+  } finally {
+    $('progress').hidden = true;
+    $('formats').hidden = false;
+    controller = null;
+  }
+}
+
+languages();
+sampleStory();
+
+</script>
+</body>
+</html>

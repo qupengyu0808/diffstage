@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <meta name="description" content="Turn a Git diff into a narrated-by-caption video or a standalone replay without uploading your code.">
+  <title>DiffStage</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='9' fill='%23c1fa74'/%3E%3Cpath d='M12 8 28 18 12 28Z' fill='%23151916'/%3E%3C/svg%3E">
+  <style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="logo">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="M3 6v22m7-25v28" stroke="#bafa7b" stroke-width="4" stroke-linecap="round"/><path d="M17 4.5v25l15-12.6z" fill="#bafa7b"/></svg>
+      DiffStage
+    </div>
+    <button id="language" class="plain"><i data-icon="globe"></i><span data-text="language"></span></button>
+    <span class="divider"></span>
+    <button id="importBtn"><i data-icon="upload"></i><span data-text="import"></span></button>
+    <button id="exportBtn" class="main"><i data-icon="download"></i><span data-text="export"></span></button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <label class="project"><input id="title" maxlength="100" autocomplete="off" spellcheck="false"><i data-icon="pen"></i></label>
+    <div id="fileMeta"></div>
+    <div class="scope"><i data-icon="lock"></i><span data-text="local"></span></div>
+  </div>
+  <div class="desk">
+    <div id="monitor">
+      <div id="surface">
+        <canvas id="canvas" width="1600" height="900"></canvas>
+      </div>
+      <div class="transport">
+        <button id="previous" class="plain" data-label="previous"><i data-icon="prev"></i></button>
+        <button id="play" data-label="play"><i data-icon="play"></i></button>
+        <button id="next" class="plain" data-label="next"><i data-icon="next"></i></button>
+        <output id="time"></output>
+        <input type="range" id="seek" min="0" step="0.01" data-label="seek">
+        <output id="end"></output>
+        <button class="plain" id="fullscreen" data-label="full"><i data-icon="max"></i></button>
+      </div>
+    </div>
+    <aside>
+      <div class="section">
+        <h2><i data-icon="sliders"></i><span data-text="style"></span></h2>
+        <div id="themes" role="group"></div>
+        <div id="ratios" role="group">
+          <button data-ratio="wide"><i></i>16:9</button>
+          <button data-ratio="square"><i></i>1:1</button>
+          <button data-ratio="tall"><i></i>9:16</button>
+        </div>
+      </div>
+      <div class="section current">
+        <h2><i data-icon="type"></i><span data-text="caption"></span><span id="selected"></span></h2>
+        <textarea id="caption" maxlength="160" spellcheck="false"></textarea>
+        <label class="timeRow" for="seconds"><span data-text="duration"></span><output id="secondsValue"></output></label>
+        <input id="seconds" type="range" min="2" max="12" step="1">
+        <div class="floor"><span>2s</span><span>12s</span></div>
+      </div>
+    </aside>
+  </div>
+  <section class="sequence">
+    <div class="sequenceHead"><h2><i data-icon="layers"></i><span data-text="scenes"></span><span id="sceneCount"></span></h2>
+      <button class="plain" id="back" data-label="back"><i data-icon="left"></i></button>
+      <button class="plain" id="forward" data-label="forward"><i data-icon="right"></i></button>
+      <button class="plain" id="undo" data-label="undo"><i data-icon="undo"></i></button>
+    </div>
+    <div id="track"></div>
+  </section>
+  <div class="bottom"><span id="status" role="status"></span><button class="plain" id="reset"><i data-icon="example"></i><span data-text="example"></span></button></div>
+  <noscript>Enable JavaScript to preview and export a diff.</noscript>
+</main>
+<dialog id="importBox" aria-labelledby="importTitle">
+  <div class="bar"><h2 id="importTitle" data-text="importTitle"></h2><button class="plain" data-close data-label="close"><i data-icon="x"></i></button></div>
+  <p data-text="importGuide"></p>
+  <pre>git diff --no-color -U2 HEAD~1 HEAD</pre>
+  <textarea id="source" wrap="off" spellcheck="false" data-label="patch"></textarea>
+  <div id="importError" class="error" role="alert"></div>
+  <div class="bar">
+    <input id="file" type="file" accept=".diff,.patch,.txt,.json" hidden>
+    <button id="choose"><i data-icon="folder"></i><span data-text="file"></span></button>
+    <button id="apply" class="main" data-text="apply"></button>
+  </div>
+</dialog>
+<dialog id="exportBox" aria-labelledby="exportTitle">
+  <div class="bar"><h2 id="exportTitle" data-text="exportTitle"></h2><button data-close class="plain" data-label="close"><i data-icon="x"></i></button></div>
+  <p id="spec"></p>
+  <div id="formats"></div>
+  <div id="progress" hidden>
+    <div class="bar"><span id="progressText"></span><button class="plain" id="cancel" data-text="cancel"></button></div>
+    <progress value="0" max="1"></progress>
+  </div>
+  <div class="error" id="exportError" role="alert"></div>
+  <p data-text="review"></p>
+</dialog>
+<script type="module">
+const demo = /*EXAMPLE*/;
+/*SCRIPT*/
+</script>
+</body>
+</html>

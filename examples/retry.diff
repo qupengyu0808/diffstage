@@ -1,0 +1,35 @@
+diff --git a/src/retry.ts b/src/retry.ts
+--- a/src/retry.ts
++++ b/src/retry.ts
+@@ -8,7 +8,8 @@ export async function retry
+   const limit = options.attempts ?? 3;
+-  for (let n = 0; n <= limit; n++) {
++  for (let n = 0; n < limit; n++) {
+     try {
+       return await request();
+     } catch (error) {
++      if (n + 1 === limit) throw error;
+       await wait(delay(n));
+     }
+diff --git a/src/delay.ts b/src/delay.ts
+--- a/src/delay.ts
++++ b/src/delay.ts
+@@ -1,3 +1,5 @@
++const MAX_DELAY = 8000;
++
+ export function delay(n: number) {
+-  return 500;
++  return Math.min(500 * 2 ** n, MAX_DELAY);
+ }
+diff --git a/test/retry.test.ts b/test/retry.test.ts
+--- a/test/retry.test.ts
++++ b/test/retry.test.ts
+@@ -12,2 +12,8 @@
+   expect(result).toEqual('ok');
+ });
++
++test('respects the attempt limit', async () => {
++  const fail = vi.fn().mockRejectedValue('busy');
++  await expect(retry(fail)).rejects.toBe('busy');
++  expect(fail).toHaveBeenCalledTimes(3);
++});

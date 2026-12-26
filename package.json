@@ -1,0 +1,16 @@
+{
+  "name": "diffstage",
+  "version": "0.1.0",
+  "description": "Turn a unified Git diff into a short code walkthrough, entirely offline.",
+  "repository": "github:qupengyu0808/diffstage",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "bin": { "diffstage": "bin/diffstage.mjs" },
+  "files": ["lib", "bin", "index.html", "examples", "docs", "README.zh-CN.md"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check && node --test",
+    "test": "node --test"
+  }
+}
